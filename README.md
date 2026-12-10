@@ -1,125 +1,150 @@
-# GiveMeEther
+# GiveMeEther v2
 
-**Share your PC's internet (even Ethernet-only) with an Android phone over a USB cable. No root, no Wi-Fi adapter, no system-wide install.**
+**Share your PC's internet with an Android phone over a USB cable.**
 
-`GiveMeEther` is a lightweight launcher around [Gnirehtet](https://github.com/Genymobile/gnirehtet) (reverse tethering). It downloads the tools it needs into a private folder, waits for your phone, and starts sharing. Plug in, tap Allow, done.
+GiveMeEther is a Windows-first desktop app that uses Android reverse tethering to route the phone's traffic through the PC. It works with Ethernet, Wi-Fi, or another internet connection on the PC and does not require:
 
-> **Status: v2 (Python + Tkinter).** Core sharing is tested on Windows. The newer features (auto-share, multi-phone, live stats, exe build) still need broader real-device testing. Linux and macOS are expected to work but are untested. A Rust version with everything bundled is planned.
+- A rooted Android phone
+- A Wi-Fi adapter
+- A system-wide PC installation
+- Administrator rights
 
-## How it works
+This repository documents and contains **direct v2**, not a v1 upgrade path.
 
-1. A tiny Android app (Gnirehtet's) creates a local VPN on the phone and captures its traffic. No root needed.
-2. ADB carries that traffic over the USB cable.
-3. A relay on the PC forwards it to the internet through whatever connection the PC has (Ethernet, Wi-Fi, etc.).
+## Download
 
-## Requirements
+Download the standalone Windows executable from the latest release:
 
-- Android phone and a USB cable
-- Python 3.8+ with Tkinter on the PC, only if you run from source (not needed for the exe)
-- Internet on the PC (for the first-run download only)
+- [`GiveMeEther.exe`](https://github.com/kyashwanth-dev/GiveMeEther/releases/latest/download/GiveMeEther.exe)
+- [Release v2.0.0](https://github.com/kyashwanth-dev/GiveMeEther/releases/latest)
+
+The release package contains one unsigned Windows executable. No Python or separate installer is required.
+
+**SHA-256:** `9d2456726101e7910b3ce46ad1ac1d0829525a3bc067bdf2a78acb8c`
+
+> Windows SmartScreen or antivirus software may warn about the unsigned executable. You can use **More info > Run anyway** or verify the checksum above.
 
 ## Quick start
 
-1. **Phone:** enable USB debugging
-   *Settings → About phone → tap Build number 7 times → Developer options → USB debugging*
-2. **PC:** run the app (or just double-click [GiveMeEther.exe](https://github.com/kyashwanth-dev/GiveMeEther/releases/tag/v2.0.1), see below)
-   ```
-   python givemeether.py
-   ```
-3. Press **Start**, plug in the phone, tap **Allow** on the USB debugging prompt, then **OK** on the VPN prompt.
-4. The phone is now online through your PC. Press **Stop** to end sharing.
+1. On the Android phone, open **Settings > About phone** and tap **Build number** seven times.
+2. Open **Developer options** and enable **USB debugging**.
+3. Connect the phone to the PC with a USB data cable.
+4. Run `GiveMeEther.exe` and press **Start**.
+5. Tap **Allow** on the USB debugging prompt.
+6. Tap **OK** on the Gnirehtet VPN prompt when it appears.
 
-On first run, `adb` (Google platform-tools) and Gnirehtet are downloaded to `~/.usb-share`. Nothing is installed system-wide and no admin rights are needed.
+The phone should then receive internet through the PC over the USB cable.
 
-## Standalone Windows exe
-
-No Python needed on the target PC.
-
-- **Download:** grab [`GiveMeEther.exe`](https://github.com/kyashwanth-dev/GiveMeEther/releases/tag/v2.0.1) from the Releases page, double-click it, plug in your phone.
-- **Build it yourself:** on Windows with Python 3.8+ (with Tkinter), in the project folder run:
-  ```
-  python -m pip install pyinstaller
-  python -m PyInstaller --noconfirm --clean --onefile --noconsole --name GiveMeEther givemeether.py
-  ```
-  The result is `dist\GiveMeEther.exe`. Do not name your script `usb.py`: it clashes with the `pyusb` library and breaks the build.
-- **Automatic builds:** pushing a tag like `v2.0.0` runs `.github/workflows/build.yml`, which builds the exe on GitHub and attaches it (with a SHA-256 checksum) to the release.
-
-On first run the exe still downloads adb and Gnirehtet into `~/.usb-share`, so the PC needs internet once. Windows SmartScreen or antivirus may warn about an unsigned, freshly built exe; use "More info > Run anyway" or verify the checksum.
-
-## Prompts you'll see on the phone
-
-| Prompt | What to do |
-|---|---|
-| **"Allow USB debugging?"** | Tap **Allow**. Tick "Always allow from this computer" so it doesn't ask again. |
-| **"Connection request" (VPN)**: *Gnirehtet wants to set up a VPN connection that allows it to monitor network traffic* | Tap **OK**. This is how the app captures the phone's traffic and sends it to the PC. It is a **local** VPN: traffic goes only to your own PC over the USB cable, not to any third-party server. You'll see a key icon in the status bar while sharing. |
-
-The VPN prompt appears the first time you start sharing. If it doesn't appear and the phone stays offline, unlock the screen and make sure no other VPN app is active (Android allows only one VPN at a time).
-
-## Brand-specific permission settings
-
-Some manufacturers add an extra security layer on top of USB debugging. If sharing fails with `returned with value 255`, enable the matching setting in **Developer options**:
-
-| Brand | Setting to enable |
-|---|---|
-| **Xiaomi / Redmi / POCO** | **USB debugging (Security settings)** and **Install via USB** (these may require a signed-in Mi account and an internet connection to turn on) |
-| **Oppo / Realme / Vivo / iQOO** | **Disable permission monitoring** (the exact name varies by ROM version) |
-| **Samsung, Pixel, Motorola, others** | Usually nothing extra |
-
-Then unplug and replug the cable and run `givemeether` again.
+On first use, the app downloads Google's ADB platform-tools and Gnirehtet to `~/.usb-share`. It uses this private folder and does not install tools system-wide. The PC therefore needs internet access during the first setup.
 
 ## Features
 
-Numbers match the project roadmap.
+### V2 application
 
-- Automatic download of adb and Gnirehtet on first run
-- Plain-language status messages (USB debugging off, tap Allow, phone offline)
-- **(2) Window UI:** device table, Start/Stop, Share/Stop selected, and a first-run setup guide
-- **(3) Auto-share and auto-reconnect:** phones start sharing when plugged in (can be switched off) and reconnect after a replug
-- **(4) Brand detection:** reads the phone's manufacturer and shows the exact setting to enable on Xiaomi, Redmi, POCO, Oppo, Realme and Vivo when sharing fails
-- **(6) Live stats per phone:** download and upload speed and data used, read from the phone's VPN interface
-- **(8) Multiple phones at once:** one shared relay on the PC, one client per phone
-- **(10) Connection health tip:** if a phone drops 3+ times in 5 minutes, the log suggests fixes for weak USB power or a poor cable
+- Tkinter desktop window
+- Connected-phone status table
+- Start and Stop controls
+- Share or stop individual selected phones
+- Automatic sharing when an authorized phone is plugged in
+- Automatic reconnect after unplugging and replugging
+- Live download and upload speed for each phone
+- Downloaded and uploaded data totals per phone
+- Support for multiple connected phones through one relay
+- First-run setup guide
+- USB and cable health tips
+- Manufacturer-specific hints for common Android permission settings
+- Plain-language status and error messages
+
+### How it works
+
+1. Gnirehtet creates a local VPN on the Android phone.
+2. ADB transports the VPN traffic over USB.
+3. A relay running on the PC forwards traffic through the PC's active internet connection.
+
+Gnirehtet is a local reverse-tethering VPN: it captures phone traffic and sends it to your own PC over the USB cable.
+
+## Controls
+
+| Control | Purpose |
+|---|---|
+| **Start** | Prepare ADB/Gnirehtet, start the relay, and scan for phones |
+| **Stop** | Stop sharing and stop the relay |
+| **Share selected** | Start sharing for the selected authorized phone |
+| **Stop selected** | Stop sharing for the selected phone |
+| **Setup guide** | Reopen the in-app setup instructions |
+| **Auto-share phones when plugged in** | Automatically share newly detected authorized phones |
+
+Live values are sampled every two seconds from the phone's tunnel interface.
+
+## Brand-specific Android settings
+
+Some Android manufacturers add extra restrictions to USB debugging.
+
+| Manufacturer | Setting to enable |
+|---|---|
+| Xiaomi, Redmi, POCO | **USB debugging (Security settings)** and **Install via USB** |
+| Oppo, Realme, Vivo, iQOO | **Disable permission monitoring** |
+| Samsung, Pixel, Motorola, and others | Usually no extra setting |
+
+If sharing fails with `returned with value 255`, apply the matching setting, unlock the phone, turn off any other active VPN, unplug the cable, and try again.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `adb shell am start ... returned with value 255` | Xiaomi/Redmi/POCO: enable **USB debugging (Security settings)** and **Install via USB**. Oppo/Realme/Vivo: enable **Disable permission monitoring**. Also unlock the phone and turn off any other VPN. |
-| Phone not detected | Try another cable or port. Some phones need their vendor's USB driver on Windows. |
-| Charging icon flickers | Usually harmless (weak USB 2.0 port power). Use a short, good cable and a USB 3.0 or rear port, and dim the screen. Repeated disconnects point to a bad cable. |
-| "Unauthorized" | Tap **Allow** on the phone's USB debugging prompt. |
+| "Unauthorized" or "Tap ALLOW" | Unlock the phone and allow the USB debugging prompt. Enable "Always allow" if offered. |
+| Phone stays offline | Unlock the phone, replug the cable, and disable any other active VPN app. |
+| Sharing fails with value `255` | Enable the brand-specific Developer option listed above, then replug. |
+| Phone is not detected | Try a known USB data cable, another USB port, or a rear USB port on a desktop PC. |
+| Charging icon flickers or sharing drops repeatedly | Use a short, undamaged cable and a powered USB 3.0 or rear port. |
+| Windows reports SmartScreen or antivirus warnings | This release is unsigned. Verify the SHA-256 checksum or use the normal Windows warning override. |
 
-## Experimental: Android TV / smart panel as the relay
+## Run from source
 
-`givemeether-tv-m1/` contains milestone M1 of an Android-to-Android mode: an app for an Android panel (USB host, for example a Teachmint interactive panel) and an app for the phone. They switch the phone into Android Open Accessory mode and run a USB echo test, with no USB debugging needed. It is **not** internet sharing yet; the VPN relay comes in later milestones. See `givemeether-tv-m1/README.md`. The apps are untested.
+V2 source currently uses Python 3.8+, Tkinter, and the standard library for the GUI.
 
-## Limitations
+```powershell
+python givemeether.py
+```
 
-- **Android only.** iOS does not allow this without jailbreaking.
-- USB debugging must be enabled once. Android requires it.
-- Slower than native USB tethering, but fine for browsing and streaming.
+The GUI is implemented in `givemeether.py` and expects a local `usb_share` module for ADB/Gnirehtet downloading and relay commands. That module is not included in the current source tree, so source execution may require the implementation to be restored or added before it will run. The downloadable Windows executable is the complete release artifact.
 
-## Roadmap
+## Build the Windows executable
 
-- [~] 1. Standalone binary: Windows exe via PyInstaller (done, untested); Rust rewrite with adb and Gnirehtet bundled (planned)
-- [x] 2. Window UI with Start/Stop and guided setup (system tray icon still to do)
-- [x] 3. Auto-share on plug-in and auto-reconnect
-- [x] 4. Phone-brand detection with exact setting hints
-- [ ] 5. CI builds and release packages for Windows, Linux, macOS
-- [x] 6. Live stats (speed and data used)
-- [ ] 7. Custom DNS
-- [x] 8. Multiple phones at once
-- [ ] 9. Wireless mode (pair once over USB, then no cable)
-- [x] 10. Power/cable health tips (shown in the log)
-- [ ] 11. Android TV / smart panel mode (M1 echo test written; M2 to M4 pending)
-- [ ] 12. Per-app routing and bandwidth limits
-- [ ] 13. TV-to-PC mode (depends on the device's USB hardware)
+The release workflow is manually packaged rather than an existing source build script:
 
-v2 features (2, 3, 4, 6, 8, 10) are implemented but need broader real-device testing.
+```powershell
+python -m pip install pyinstaller
+python -m PyInstaller --noconfirm --clean --onefile --noconsole --name GiveMeEther givemeether.py
+```
+
+The executable is written to `dist\GiveMeEther.exe`.
+
+Do not name the script `usb.py`; it can conflict with the `pyusb` package during packaging.
+
+## Tested status
+
+According to release v2.0.0:
+
+- Core sharing is tested on Windows.
+- Auto-share, reconnect behavior, multi-phone support, live statistics, and the standalone executable need broader real-device testing.
+- Linux and macOS are untested.
+- Android TV and iOS modes are not included in this v2 release.
+
+## Known limitations
+
+- Android phones are supported; iOS is not supported without jailbreaking.
+- USB debugging must be enabled once on the phone.
+- Internet access is required on the PC for the first-run download of ADB and Gnirehtet.
+- Reverse tethering may be slower than native USB tethering.
+- Speeds are sampled every two seconds, not measured continuously.
+- The executable is unsigned.
 
 ## Credits
 
-Built on [Gnirehtet](https://github.com/Genymobile/gnirehtet) by Genymobile (Apache-2.0) and Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools). This project is an independent wrapper and is not affiliated with either.
+Built around [Gnirehtet](https://github.com/Genymobile/gnirehtet) by Genymobile and Google's [ADB platform-tools](https://developer.android.com/tools/releases/platform-tools).
+
+Gnirehtet is Apache-2.0 licensed. This project is independent and is not affiliated with Genymobile or Google.
 
 ## License
 
